@@ -1,0 +1,26 @@
+{
+  "listings_dir": "listings",
+  "browser_profile_dir": ".browser_profile",
+  "anthropic_model": "claude-sonnet-4-6",
+  "default_shipping": {
+    "shipping_payer": "送料込み(出品者負担)",
+    "shipping_method": "らくらくメルカリ便",
+    "shipping_from_area": "東京都",
+    "shipping_days": "2~3日で発送"
+  },
+  "category_candidates": [
+    "レディース",
+    "メンズ",
+    "ベビー・キッズ",
+    "インテリア・住まい・小物",
+    "本・音楽・ゲーム",
+    "おもちゃ・ホビー・グッズ",
+    "コスメ・香水・美容",
+    "家電・スマホ・カメラ",
+    "スポーツ・レジャー",
+    "ハンドメイド",
+    "チケット",
+    "自動車・オートバイ",
+    "その他"
+  ]
+}
