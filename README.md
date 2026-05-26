@@ -1,5 +1,7 @@
 # メルカリ自動出品アプリ
 
+[![Unit Tests](https://github.com/Walpurgis-Night/mercari-auto/actions/workflows/test.yml/badge.svg)](https://github.com/Walpurgis-Night/mercari-auto/actions/workflows/test.yml)
+
 商品画像をフォルダに入れるだけで、AIがタイトル・説明文・価格・カテゴリを生成し、
 GUIで確認・編集してメルカリの出品フォームに自動入力するデスクトップアプリです。
 

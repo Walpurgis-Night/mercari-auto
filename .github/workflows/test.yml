@@ -1,0 +1,29 @@
+name: Unit Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: windows-latest
+
+    steps:
+      - name: リポジトリをチェックアウト
+        uses: actions/checkout@v4
+
+      - name: Python をセットアップ
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: 依存パッケージをインストール
+        # ttkbootstrap・playwright-browser等のGUI/ブラウザ依存は不要。
+        # 純粋関数テストに必要なパッケージのみインストールしてCI実行コストを抑える。
+        run: pip install anthropic pillow playwright pytest
+
+      - name: ユニットテストを実行
+        run: python -m pytest tests/ -v
