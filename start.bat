@@ -2,4 +2,4 @@
 cd /d "%~dp0"
 call .venv\Scriptsctivate.bat
 python -m mercari_auto
-pause
+if errorlevel 1 pause
