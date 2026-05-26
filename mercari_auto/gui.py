@@ -30,7 +30,9 @@ class App:
 
         self._build_widgets()
         self._refresh_folder_list()
-        self._show_disclaimer()
+        # mainloop 開始後にダイアログを表示することで、
+        # OK押下後にメインウィンドウが前面に来るようにする
+        root.after(200, self._show_disclaimer)
 
     # ---------------- UI 構築 ----------------
     def _build_widgets(self) -> None:
