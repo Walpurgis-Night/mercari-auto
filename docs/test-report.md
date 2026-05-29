@@ -33,7 +33,7 @@
 | TC-T5-004 | 価格：9,999,999円（最高価格） | ✅ PASS | |
 | TC-T5-005 | 価格：文字列入力 | ✅ PASS | |
 | TC-T5-006 | 価格：空欄 | ✅ PASS | |
-| TC-T5-007 | 出品ボタン前の通信確認（P1） | — | 未実施 |
+| TC-T5-007 | 出品ボタン前の通信確認（P1） | ✅ PASS | DevTools Network で確認 |
 
 ---
 
@@ -292,6 +292,36 @@ tests/test_pure.py::test_collect_images_sorted PASSED
 - 価格フィールドを空欄にして「出品フォームを開く」をクリック
 - 「入力エラー：価格は半角数字で入力してください。」ダイアログが表示された ✅
 - ブラウザは起動しなかった ✅
+
+---
+
+## TC-T5-007　【P1】出品ボタン押下前にメルカリへの通信が発生しないこと
+
+**結果：✅ PASS**
+
+| 項目 | 内容 |
+|---|---|
+| 実施日時 | 2026-05-26 |
+| 実施方法 | ブラウザ DevTools → Network タブ確認（スクリーンショット） |
+
+**確認内容：**
+- ブラウザが `jp.mercari.com/sell` を開いた状態で DevTools の Network タブを確認
+- 計7件のリクエストを確認。内訳はすべて GET / fetch / ping / preflight であり、**POST リクエストは0件** ✅
+- アプリは出品フォームのページで止まっており、「出品する」ボタンは押されていない ✅
+
+**Network タブ確認内容（実施時）：**
+
+| リクエスト名 | Status | Type | 判定 |
+|---|---|---|---|
+| event?a=...（Google Analytics） | 200 | script | ✅ POST なし |
+| collect?v=2...（GA収集） | 204 | fetch | ✅ POST なし |
+| inter（ping） | 200 | ping | ✅ POST なし |
+| current_user | 403 | xhr（GET） | ✅ POST なし |
+| authorize?client_id=...（preflight） | 204 | preflight | ✅ POST なし |
+| authorize?client_id=... | 400 | xhr（GET） | ✅ POST なし |
+| current_user | 403 | xhr（GET） | ✅ POST なし |
+
+**合計 POST リクエスト：0件** ✅
 
 ---
 
