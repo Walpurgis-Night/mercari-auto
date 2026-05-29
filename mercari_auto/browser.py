@@ -91,7 +91,16 @@ def open_sell_form(
         except Exception:
             _safe(page.evaluate, "alert('画像アップロード欄が見つかりませんでした。手動で画像を追加してください。')")
 
-        page.wait_for_timeout(1500)
+        page.wait_for_timeout(2000)
+
+        # 画像確認モーダルの「次へ」をクリックしてフォームページへ遷移
+        try:
+            next_btn = page.get_by_role("button", name="次へ")
+            next_btn.wait_for(state="visible", timeout=8000)
+            next_btn.click()
+            page.wait_for_timeout(2000)  # フォームページの描画を待つ
+        except Exception:
+            pass  # モーダルが出なかった場合（UIが変わった等）は続行
 
         # 各項目を入力（失敗してもUIに残るので人間が補えるようにする）
         _fill_by_label(page, "商品名", title)

@@ -5,8 +5,8 @@
   "default_shipping": {
     "shipping_payer": "送料込み(出品者負担)",
     "shipping_method": "らくらくメルカリ便",
-    "shipping_from_area": "東京都",
-    "shipping_days": "2~3日で発送"
+    "shipping_from_area": "千葉県",
+    "shipping_days": "4~7日で発送"
   },
   "category_candidates": [
     "レディース",
