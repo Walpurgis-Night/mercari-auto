@@ -1,7 +1,14 @@
 """メルカリ出品ページのフォーム自動入力（最終送信は人間が行う）。
 
-メルカリ側のDOMは変更されやすいので、ラベル名・placeholder・data-testid 等の
-複数の手段でロケータを取得する。失敗してもユーザーが手で入れられる状態で残す。
+jp.mercari.com/sell/create のDOM構造（2026-05確認）：
+  - 画像      : input[data-testid="photo-upload"]
+  - 商品名    : input[name="name"]
+  - 説明文    : textarea[name="description"]
+  - 配送料負担: select[name="shippingPayer"]
+  - 発送元地域: select[name="shippingFromArea"]
+  - 発送日数  : select[name="shippingDuration"]
+  - 価格      : input[data-testid="price-text-input"] / input[name="price"]
+  - 配送の方法: カスタムコンポーネント（クリックベース）
 """
 from __future__ import annotations
 
@@ -10,7 +17,7 @@ from typing import Iterable
 
 from playwright.sync_api import Page, TimeoutError as PWTimeoutError, sync_playwright
 
-SELL_URL = "https://jp.mercari.com/sell"
+SELL_URL = "https://jp.mercari.com/sell/create"
 
 
 def _safe(fn, *args, **kwargs):
@@ -22,27 +29,32 @@ def _safe(fn, *args, **kwargs):
         return False
 
 
-def _fill_by_label(page: Page, label: str, value: str) -> bool:
-    """get_by_label 優先。失敗したら placeholder で試す。"""
+def _fill(page: Page, selector: str, value: str, timeout: int = 4000) -> bool:
+    """セレクターで要素を探してfill。失敗しても続行。"""
     try:
-        page.get_by_label(label, exact=False).first.fill(value, timeout=3000)
+        page.locator(selector).first.fill(value, timeout=timeout)
         return True
     except Exception:
-        try:
-            page.get_by_placeholder(label, exact=False).first.fill(value, timeout=3000)
-            return True
-        except Exception:
-            return False
+        return False
 
 
-def _select_by_label(page: Page, label: str, value: str) -> bool:
-    """ラベル→クリックでドロップダウンを開き、value のテキストを選ぶ。"""
+def _select(page: Page, selector: str, label: str, timeout: int = 4000) -> bool:
+    """標準<select>要素にラベルテキストで値を設定。"""
     try:
-        # ラジオ/プルダウンのどちらもありうるため、まずラベル要素を見つけてから近接ボタンを探す
+        page.locator(selector).first.select_option(label=label, timeout=timeout)
+        return True
+    except Exception:
+        return False
+
+
+def _click_select_by_text(page: Page, label: str, value: str) -> bool:
+    """カスタムドロップダウン用：ラベルをクリックして開き、値をクリック。"""
+    try:
         loc = page.get_by_text(label, exact=False).first
         loc.scroll_into_view_if_needed(timeout=2000)
         loc.click(timeout=2000)
-        page.get_by_text(value, exact=False).first.click(timeout=3000)
+        page.wait_for_timeout(700)
+        page.get_by_text(value, exact=False).first.click(timeout=4000)
         return True
     except Exception:
         return False
@@ -75,7 +87,7 @@ def open_sell_form(
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         page.goto(SELL_URL, wait_until="domcontentloaded", timeout=60_000)
 
-        # ログインしていない場合の検知。/login にリダイレクトされたら案内を出して終了
+        # ログインしていない場合の検知
         try:
             page.wait_for_url("**/sell**", timeout=10_000)
         except PWTimeoutError:
@@ -85,39 +97,45 @@ def open_sell_form(
             )
             return
 
-        # 画像アップロード
+        page.wait_for_timeout(1500)
+
+        # ── 画像アップロード ──────────────────────────────────────────
         try:
-            page.set_input_files('input[type="file"]', image_paths)
+            page.locator('[data-testid="photo-upload"]').set_input_files(image_paths)
         except Exception:
-            _safe(page.evaluate, "alert('画像アップロード欄が見つかりませんでした。手動で画像を追加してください。')")
+            try:
+                page.set_input_files('input[type="file"]', image_paths)
+            except Exception:
+                _safe(page.evaluate, "alert('画像アップロード欄が見つかりませんでした。手動で画像を追加してください。')")
 
         page.wait_for_timeout(2000)
 
-        # 画像確認モーダルの「次へ」をクリックしてフォームページへ遷移
+        # 画像確認モーダルの「次へ」があればクリック（旧レイアウト対応）
         try:
             next_btn = page.get_by_role("button", name="次へ")
-            next_btn.wait_for(state="visible", timeout=8000)
+            next_btn.wait_for(state="visible", timeout=3000)
             next_btn.click()
-            page.wait_for_timeout(2000)  # フォームページの描画を待つ
+            page.wait_for_timeout(2000)
         except Exception:
-            pass  # モーダルが出なかった場合（UIが変わった等）は続行
+            pass  # 新レイアウト（モーダルなし）では不要
 
-        # 各項目を入力（失敗してもUIに残るので人間が補えるようにする）
-        _fill_by_label(page, "商品名", title)
-        _fill_by_label(page, "商品の説明", description)
+        # ── テキストフィールド ────────────────────────────────────────
+        _fill(page, 'input[name="name"]', title)
+        _fill(page, 'textarea[name="description"]', description)
 
-        # カテゴリ・状態・配送
-        _select_by_label(page, "カテゴリー", category)
-        _select_by_label(page, "商品の状態", condition)
-        _select_by_label(page, "配送料の負担", shipping.get("shipping_payer", ""))
-        _select_by_label(page, "配送の方法", shipping.get("shipping_method", ""))
-        _select_by_label(page, "発送元の地域", shipping.get("shipping_from_area", ""))
-        _select_by_label(page, "発送までの日数", shipping.get("shipping_days", ""))
+        # ── 価格（「価格を設定する」ラジオ → 価格入力） ──────────────
+        _safe(page.locator('[data-testid="set-price-option"]').first.check)
+        _fill(page, '[data-testid="price-text-input"], input[name="price"]', str(price))
 
-        # 価格
-        _fill_by_label(page, "販売価格", str(price))
+        # ── 配送（標準 <select> 要素） ────────────────────────────────
+        _select(page, 'select[name="shippingPayer"]',    shipping.get("shipping_payer", ""))
+        _select(page, 'select[name="shippingFromArea"]', shipping.get("shipping_from_area", ""))
+        _select(page, 'select[name="shippingDuration"]', shipping.get("shipping_days", ""))
 
-        # ここで停止：最終「出品する」ボタンは絶対に押さない
+        # 配送の方法（カスタムコンポーネント）
+        _click_select_by_text(page, "配送の方法", shipping.get("shipping_method", ""))
+
+        # ── ここで停止：最終「出品する」ボタンは絶対に押さない ─────────
         _safe(
             page.evaluate,
             "alert('フォーム入力が完了しました。\\n内容を確認して、メルカリの「出品する」ボタンを"
