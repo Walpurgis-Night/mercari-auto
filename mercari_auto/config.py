@@ -52,9 +52,9 @@ def load_config() -> Config:
     if not api_key:
         raise ConfigError(
             "環境変数 ANTHROPIC_API_KEY が設定されていません。\n"
-            "PowerShell で次のように設定してください：\n"
-            '  [Environment]::SetEnvironmentVariable("ANTHROPIC_API_KEY", "sk-ant-...", "User")\n'
-            "設定後はターミナルを開き直してください。"
+            "このフォルダの .env に次の1行を書いてください（start.command が読み込みます）：\n"
+            "  ANTHROPIC_API_KEY=sk-ant-...\n"
+            "PC 全体の環境変数には入れないでください（Claude Code がログインより API キーを優先してしまうため）。"
         )
 
     listings_dir = (APP_ROOT / data.get("listings_dir", "listings")).resolve()

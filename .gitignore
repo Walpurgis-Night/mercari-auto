@@ -5,3 +5,4 @@ __pycache__/
 listings/
 config.json
 _decisions_*.md
+.env
